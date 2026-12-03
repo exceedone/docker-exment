@@ -103,7 +103,7 @@ test-coverage-feature:
 
 # Merge .cov files and emit clover/html/text reports under $(COV_DIR)/merged/.
 test-coverage-merge:
-	docker compose -f docker-compose.yml exec -T php php -d memory_limit=2048M /usr/local/bin/merge-coverage.php
+	docker compose -f docker-compose.yml exec -T php php -d memory_limit=10240M /usr/local/bin/merge-coverage.php
 
 # One-shot: unit + feature + merge.
 test-coverage:
