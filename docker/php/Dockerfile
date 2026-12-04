@@ -8,7 +8,7 @@ RUN apt-get update && apt-get install -y git wget gnupg vim unzip libxml2-dev li
   && docker-php-ext-configure gd --with-freetype --with-jpeg\
   && docker-php-ext-install mbstring gd zip pdo_mysql ftp ldap\
   && (php -m | grep -qx dom || docker-php-ext-install dom)\
-  && apt-get clean
+  && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # the MariaDB client: see mariadb-client.cnf
 # (chmod: the client ignores a world-writable file, e.g. one built from a Windows drive)
@@ -25,16 +25,21 @@ RUN . /etc/os-release \
   && rm /tmp/packages-microsoft-prod.deb \
   && apt-get update \
   && apt-get install -y unixodbc-dev libgssapi-krb5-2 \
-  && ACCEPT_EULA=Y apt-get install -y msodbcsql18 mssql-tools18
+  && ACCEPT_EULA=Y apt-get install -y msodbcsql18 mssql-tools18 \
+  && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # install sql server driver
 # (PHP 8.5: the drivers 5.12 do not build yet; the image is made without them, SQL Server cannot be used on it)
 RUN if php -r 'exit(PHP_VERSION_ID >= 80500 ? 0 : 1);'; then echo "PHP 8.5 or later: no SQL Server driver"; else pecl install sqlsrv-5.12.0 && pecl install pdo_sqlsrv-5.12.0 && docker-php-ext-enable sqlsrv && docker-php-ext-enable pdo_sqlsrv; fi
 
 # install PCOV for fast code coverage (disabled by default; enabled per-run via -d pcov.enabled=1)
-RUN pecl install pcov && docker-php-ext-enable pcov
+RUN pecl install pcov-1.0.12 && docker-php-ext-enable pcov
 
-# install composer
-RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+# install composer (the installer is checked against the signature Composer publishes)
+RUN curl -fsSL -o /tmp/composer-setup.php https://getcomposer.org/installer \
+  && curl -fsSL -o /tmp/composer-setup.sig https://composer.github.io/installer.sig \
+  && php -r 'if (hash_file("sha384", "/tmp/composer-setup.php") !== trim(file_get_contents("/tmp/composer-setup.sig"))) { fwrite(STDERR, "composer installer: wrong checksum\n"); exit(1); }' \
+  && php /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=composer \
+  && rm /tmp/composer-setup.php /tmp/composer-setup.sig
 
 WORKDIR /var/www/exment
