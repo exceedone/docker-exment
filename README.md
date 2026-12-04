@@ -143,6 +143,10 @@ Exment can search with [Meilisearch](https://www.meilisearch.com/). `docker-comp
 - The scheduler runs `php artisan schedule:run` every minute (the daily repair of the index, and the other schedules of Exment). Do not add another one.
 - Check it with `php artisan exment:meili-health --failed` in the php container.
 
+### Image versions
+
+The images are fixed to a version line, so a rebuild does not jump to a new major version: `nginx:1.30` (web), `mysql:8.4`, `mariadb:10.11`, `redis:8.6`, `phpmyadmin:5.2`, `nginxproxy/nginx-proxy:1.11` (balancer; it moved from `jwilder/nginx-proxy`), `steveltn/https-portal:1`. Patch releases of each line are taken on `docker compose pull`. To move to a newer line, change the tag in the compose file.
+
 ## Other commands
 
 | Command | Description |
