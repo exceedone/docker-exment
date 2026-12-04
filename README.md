@@ -54,6 +54,8 @@ $ make mysql-init EXMENT_REF=7.2
 
 ### MariaDB
 
+The container is MariaDB 10.11 (an LTS line; 10.4, used before, is no longer supported). The data of a 10.4 container is upgraded when 10.11 starts on it; take a backup first (`exment:backup`).
+
 ```bash
 # first time
 $ make mariadb-init
