@@ -6,7 +6,8 @@ FROM php:${PHP_VERSION}-fpm
 # gd with FreeType: the 2D barcode labels write their text with imagettftext()
 RUN apt-get update && apt-get install -y git wget gnupg vim unzip libxml2-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libzip-dev libonig-dev default-mysql-client libldap2-dev\
   && docker-php-ext-configure gd --with-freetype --with-jpeg\
-  && docker-php-ext-install mbstring dom gd zip pdo_mysql ftp ldap\
+  && docker-php-ext-install mbstring gd zip pdo_mysql ftp ldap\
+  && (php -m | grep -qx dom || docker-php-ext-install dom)\
   && apt-get clean
 
 # the MariaDB client: see mariadb-client.cnf
@@ -22,7 +23,8 @@ RUN curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor
   && ACCEPT_EULA=Y apt-get install -y msodbcsql18 mssql-tools18
 
 # install sql server driver
-RUN pecl install sqlsrv-5.12.0 && pecl install pdo_sqlsrv-5.12.0 && docker-php-ext-enable sqlsrv && docker-php-ext-enable pdo_sqlsrv
+# (PHP 8.5: the drivers 5.12 do not build yet; the image is made without them, SQL Server cannot be used on it)
+RUN if php -r 'exit(PHP_VERSION_ID >= 80500 ? 0 : 1);'; then echo "PHP 8.5 or later: no SQL Server driver"; else pecl install sqlsrv-5.12.0 && pecl install pdo_sqlsrv-5.12.0 && docker-php-ext-enable sqlsrv && docker-php-ext-enable pdo_sqlsrv; fi
 
 # install PCOV for fast code coverage (disabled by default; enabled per-run via -d pcov.enabled=1)
 RUN pecl install pcov && docker-php-ext-enable pcov
