@@ -74,6 +74,8 @@ $ make sqlsrv-up
 
 The SQL Server `sa` password is `EXMENT_DOCKER_SQLSRV_ROOT_PASSWORD` in `.env`. It must be a complex password, and it must match `DB_PASSWORD` in `exment-boilerplate/.env.sqlsrv`.
 
+SQL Server needs a PHP version below 8.5 (`EXMENT_DOCKER_PHP_VERSION` in `.env`): the SQL Server drivers (sqlsrv / pdo_sqlsrv 5.12) do not build on PHP 8.5 yet, so the php image of 8.5 is made without them.
+
 ### The mysql and mysqldump clients in the PHP container
 
 Exment runs `mysqldump` and `mysql` for `exment:backup` and `exment:restore`. In the PHP image they are the MariaDB 11.8 client (`default-mysql-client` on Debian trixie). Since MariaDB 11.4 this client verifies the server certificate by default. The MySQL 8.x container has a self-signed certificate and a MariaDB 10.x container offers no TLS, so without a setting the client cannot connect to them and the backup files come out empty.
