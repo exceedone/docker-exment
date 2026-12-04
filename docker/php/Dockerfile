@@ -16,8 +16,13 @@ COPY mariadb-client.cnf /etc/mysql/mariadb.conf.d/90-exment-client.cnf
 RUN chmod 0644 /etc/mysql/mariadb.conf.d/90-exment-client.cnf
 
 # install pre sql server driver
-RUN curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg \
-  && echo "deb [arch=amd64,arm64,armhf signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/debian/12/prod bookworm main" > /etc/apt/sources.list.d/msprod.list \
+# (the Microsoft repository of the Debian of the image, 12 bookworm or 13 trixie, read from
+#  /etc/os-release; its package packages-microsoft-prod brings the list and the keys that sign it:
+#  Debian 13's repository is signed with a newer key than microsoft.asc)
+RUN . /etc/os-release \
+  && curl -fsSL -o /tmp/packages-microsoft-prod.deb "https://packages.microsoft.com/config/debian/${VERSION_ID}/packages-microsoft-prod.deb" \
+  && dpkg -i /tmp/packages-microsoft-prod.deb \
+  && rm /tmp/packages-microsoft-prod.deb \
   && apt-get update \
   && apt-get install -y unixodbc-dev libgssapi-krb5-2 \
   && ACCEPT_EULA=Y apt-get install -y msodbcsql18 mssql-tools18
