@@ -49,7 +49,7 @@ sqlsrv-init:
 	@$(MAKE) sqlsrv-up
 	@$(MAKE) ps
 	@$(MAKE) logs
-	sleep 30
+	docker compose -f docker-compose.yml -f docker-compose.sqlsrv.yml up -d --wait sqlsrv
 	docker compose -f docker-compose.yml -f docker-compose.sqlsrv.yml run -T sqlsrv-create-db
 	@$(MAKE) ps
 	@$(MAKE) logs
