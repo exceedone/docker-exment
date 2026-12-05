@@ -55,6 +55,17 @@ $ docker compose -f docker-compose.yml exec -T php composer run exment:test:brow
 テストを始める前に `php artisan exment:inittest` が実行され、データベースは初期化されます。
 大事なデータが入っている環境では実行しないでください。
 
+### 同じ環境で流し直すとき
+
+`vendor/bin/phpunit` で直接（1 つのファイルだけ・Unit のあとに Feature など）流すときは、データベースは初期化されません。テストの中には、データを残すもの（巻き戻しのない API のリクエスト・テーブルを作るテストなど）があり、同じデータベースのまま 2 回目を流すと、そのデータにつまずいて落ちるテストが出ます（Api3WorkflowTest・SelectTableTest など）。流し直す前に、テストのデータを作りなおしてください。
+
+```bash
+# テストのデータを作りなおす（php artisan exment:inittest。データベースは初期化されます）
+$ make test-reset
+```
+
+`make test-coverage`・`make test-browser`・`make test-all-features` は、それぞれの始めに作りなおすので、このままで流し直せます。
+
 ## カバレッジの取得
 
 PCOV はふだんは無効です（`docker/php/volumes/php.ini` の `pcov.enabled=0`）。

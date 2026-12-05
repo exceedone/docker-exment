@@ -9,7 +9,7 @@
 EXMENT_REF ?=
 EXMENT_ADMIN_CORE_REF ?= master
 APP_DIR=exment-boilerplate
-.PHONY: test-coverage-unit test-coverage-feature test-coverage-merge test-coverage test-browser
+.PHONY: test-coverage-unit test-coverage-feature test-coverage-merge test-coverage test-browser test-reset
 
 mysql-up:
 	docker compose -f docker-compose.yml -f docker-compose.mysql.yml up -d
@@ -115,6 +115,12 @@ test-coverage:
 # environment only). CONFIRM=disposable; optional SUITES="Unit Feature Browser", EXCEPT=a,b, FILTER=...
 test-all-features:
 	@CONFIRM=$(CONFIRM) SUITES="$(SUITES)" EXCEPT="$(EXCEPT)" FILTER="$(FILTER)" bash scripts/test-all-features.sh
+
+# The test data again (php artisan exment:inittest; DESTROYS THE DATABASE): before running the tests
+# again on the same database with vendor/bin/phpunit directly (some tests leave data that a second
+# run trips on). The targets above already do it before each suite.
+test-reset:
+	docker compose -f docker-compose.yml exec -T php php artisan exment:inittest --yes
 
 # Browser tests segfault under PCOV; run them with pcov.enabled=0 and no coverage.
 test-browser:
