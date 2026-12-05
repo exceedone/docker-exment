@@ -4,7 +4,8 @@ FROM php:${PHP_VERSION}-fpm
 
 # install php-ext
 # gd with FreeType: the 2D barcode labels write their text with imagettftext()
-RUN apt-get update && apt-get install -y git wget gnupg vim unzip libxml2-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libzip-dev libonig-dev default-mysql-client libldap2-dev\
+# poppler-utils: pdftotext, so the search of the attachments (7.4) reads the text of PDF files
+RUN apt-get update && apt-get install -y git wget gnupg vim unzip libxml2-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libzip-dev libonig-dev default-mysql-client libldap2-dev poppler-utils\
   && docker-php-ext-configure gd --with-freetype --with-jpeg\
   && docker-php-ext-install mbstring gd zip pdo_mysql ftp ldap\
   && (php -m | grep -qx dom || docker-php-ext-install dom)\
