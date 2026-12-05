@@ -1,2 +1,4 @@
 # shell scripts run in Linux (WSL, containers): LF even on a Windows checkout
 *.sh text eol=lf
+# Makefile: make runs in Linux (WSL, CI); a CR at the end of a line becomes part of the command (docker compose ... -d\r)
+Makefile text eol=lf
