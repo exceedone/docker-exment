@@ -125,16 +125,18 @@ Exment can search with [Meilisearch](https://www.meilisearch.com/). `docker-comp
     EXMENT_DOCKER_MEILISEARCH_MASTER_KEY=<the output of "openssl rand -hex 16">
     ```
 
-2. Add `-f docker-compose.meilisearch.yml` when you start the containers:
+2. Start the containers as every day. With the key in `.env`, `make mysql-up` (and `mariadb-up`, `sqlsrv-up`, `down`, `ps`, `logs`, `exec`) add `-f docker-compose.meilisearch.yml` by themselves, so php stays on the network of Meilisearch and `make down` stops it too:
 
     ```bash
-    $ docker compose -f docker-compose.yml -f docker-compose.mysql.yml -f docker-compose.meilisearch.yml up -d
+    $ make mysql-up
     ```
 
-3. Set up Exment for it (once; it can be run again):
+    Without make, always give the three files (`docker compose -f docker-compose.yml -f docker-compose.mysql.yml -f docker-compose.meilisearch.yml up -d`): starting with two of them makes php again without the network of Meilisearch.
+
+3. Set up Exment for it (once; it can be run again). `make meili-setup` waits until MySQL answers first (right after `up -d` it does not yet):
 
     ```bash
-    $ docker compose -f docker-compose.yml -f docker-compose.mysql.yml -f docker-compose.meilisearch.yml exec -u www-data php php artisan exment:meili-setup
+    $ make meili-setup
     ```
 
     It sets the queue to `database` in `exment-boilerplate/.env`, makes the tables, saves the host and the key in the system settings, builds the index, turns the search on and restarts the worker. The command comes with Exment 7.2.2 or later.
