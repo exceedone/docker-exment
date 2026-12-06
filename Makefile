@@ -1,4 +1,4 @@
-.PHONY: mysql-up mariadb-up sqlsrv-up php down destroy ps logs exec logs-watch
+.PHONY: mysql-up mariadb-up sqlsrv-up php down destroy ps logs exec logs-watch meili-setup
 .PHONY: mysql-init mariadb-init sqlsrv-init exment-ref app-init test-all-features
 
 # EXMENT_REF: install this branch or tag of Exment (for example 7.2, or 7.2.1) instead of the
@@ -9,26 +9,35 @@
 EXMENT_REF ?=
 EXMENT_ADMIN_CORE_REF ?= master
 APP_DIR=exment-boilerplate
+
+# Meilisearch (docker-compose.meilisearch.yml): with EXMENT_DOCKER_MEILISEARCH_MASTER_KEY in .env,
+# every command below takes its file too, so that "make mysql-up" keeps php on the network of
+# Meilisearch and "make down" stops it as well.
+MEILI_COMPOSE := $(if $(shell grep -s -E '^EXMENT_DOCKER_MEILISEARCH_MASTER_KEY=.+' .env),-f docker-compose.meilisearch.yml,)
 .PHONY: test-coverage-unit test-coverage-feature test-coverage-merge test-coverage test-browser test-reset
 
 mysql-up:
-	docker compose -f docker-compose.yml -f docker-compose.mysql.yml up -d
+	docker compose -f docker-compose.yml -f docker-compose.mysql.yml $(MEILI_COMPOSE) up -d
 mariadb-up:
-	docker compose -f docker-compose.yml -f docker-compose.mariadb.yml up -d
+	docker compose -f docker-compose.yml -f docker-compose.mariadb.yml $(MEILI_COMPOSE) up -d
 sqlsrv-up:
-	docker compose -f docker-compose.yml -f docker-compose.sqlsrv.yml up -d
+	docker compose -f docker-compose.yml -f docker-compose.sqlsrv.yml $(MEILI_COMPOSE) up -d
 php:
 	docker compose  -f docker-compose.yml exec php bash
 down:
-	docker compose  -f docker-compose.yml -f docker-compose.mysql.yml -f docker-compose.sqlsrv.yml -f docker-compose.mariadb.yml -f docker-compose.office.yml down
+	docker compose  -f docker-compose.yml -f docker-compose.mysql.yml -f docker-compose.sqlsrv.yml -f docker-compose.mariadb.yml -f docker-compose.office.yml $(MEILI_COMPOSE) down
 destroy:
-	docker compose  -f docker-compose.yml -f docker-compose.mysql.yml -f docker-compose.sqlsrv.yml -f docker-compose.mariadb.yml -f docker-compose.office.yml down --rmi all --volumes --remove-orphans
+	docker compose  -f docker-compose.yml -f docker-compose.mysql.yml -f docker-compose.sqlsrv.yml -f docker-compose.mariadb.yml -f docker-compose.office.yml $(MEILI_COMPOSE) down --rmi all --volumes --remove-orphans
 ps:
-	docker compose  -f docker-compose.yml -f docker-compose.mysql.yml -f docker-compose.sqlsrv.yml -f docker-compose.mariadb.yml -f docker-compose.office.yml ps
+	docker compose  -f docker-compose.yml -f docker-compose.mysql.yml -f docker-compose.sqlsrv.yml -f docker-compose.mariadb.yml -f docker-compose.office.yml $(MEILI_COMPOSE) ps
 logs:
-	docker compose  -f docker-compose.yml -f docker-compose.mysql.yml -f docker-compose.sqlsrv.yml -f docker-compose.mariadb.yml -f docker-compose.office.yml logs
+	docker compose  -f docker-compose.yml -f docker-compose.mysql.yml -f docker-compose.sqlsrv.yml -f docker-compose.mariadb.yml -f docker-compose.office.yml $(MEILI_COMPOSE) logs
 exec:
-	docker compose  -f docker-compose.yml -f docker-compose.mysql.yml -f docker-compose.sqlsrv.yml -f docker-compose.mariadb.yml -f docker-compose.office.yml exec
+	docker compose  -f docker-compose.yml -f docker-compose.mysql.yml -f docker-compose.sqlsrv.yml -f docker-compose.mariadb.yml -f docker-compose.office.yml $(MEILI_COMPOSE) exec
+meili-setup:
+	@test -n "$(MEILI_COMPOSE)" || { echo "set EXMENT_DOCKER_MEILISEARCH_MASTER_KEY in .env first (e.g. openssl rand -hex 16), then make mysql-up"; exit 1; }
+	@echo "waiting for MySQL..."; for i in $$(seq 1 30); do docker compose -f docker-compose.yml -f docker-compose.mysql.yml exec -T mysql mysqladmin ping -h localhost --silent >/dev/null 2>&1 && break; sleep 2; done
+	docker compose -f docker-compose.yml -f docker-compose.mysql.yml $(MEILI_COMPOSE) exec -T -u www-data php php artisan exment:meili-setup --no-interaction
 logs-watch:
 	docker compose logs --follow
 mysql-init:
