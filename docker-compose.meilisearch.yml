@@ -4,16 +4,18 @@
 # Set EXMENT_DOCKER_MEILISEARCH_MASTER_KEY in .env first (16 characters or more, e.g. the output of "openssl rand -hex 16").
 #
 # - Meilisearch opens no port to the outside. Only php, the worker and the scheduler reach it, on an inner network without the Internet.
+# - The data of Meilisearch is in the volume meili-data-v1-60. Meilisearch 1.60 does not open the data of 1.10
+#   (the volume meili-data of before): it starts empty, and "make meili-setup" builds the index again from Exment.
 # - meili-worker runs the queue (real-time sync of the index), scheduler runs "schedule:run" every minute (daily index repair, and the other schedules of Exment).
 services:
   meilisearch:
-    image: getmeili/meilisearch:${EXMENT_DOCKER_MEILISEARCH_VERSION-v1.10.3}
+    image: getmeili/meilisearch:${EXMENT_DOCKER_MEILISEARCH_VERSION-v1.60.1}
     environment:
       MEILI_ENV: production
       MEILI_MASTER_KEY: ${EXMENT_DOCKER_MEILISEARCH_MASTER_KEY:?set EXMENT_DOCKER_MEILISEARCH_MASTER_KEY in .env}
       MEILI_NO_ANALYTICS: "true"
     volumes:
-      - meili-data:/meili_data
+      - meili-data-v1-60:/meili_data
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
@@ -73,7 +75,7 @@ services:
       - meili-network
 
 volumes:
-  meili-data:
+  meili-data-v1-60:
 
 networks:
   meili-network:

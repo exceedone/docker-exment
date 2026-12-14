@@ -141,9 +141,23 @@ Exment can search with [Meilisearch](https://www.meilisearch.com/). `docker-comp
 
     It sets the queue to `database` in `exment-boilerplate/.env`, makes the tables, saves the host and the key in the system settings, builds the index, turns the search on and restarts the worker. The command comes with Exment 7.2.2 or later.
 
-- Meilisearch opens no port to the outside. Only php, the worker and the scheduler reach it, on an inner network without the Internet. Its data is in the volume `meili-data`.
+- Meilisearch opens no port to the outside. Only php, the worker and the scheduler reach it, on an inner network without the Internet. Its data is in the volume `meili-data-v1-60`.
 - The scheduler runs `php artisan schedule:run` every minute (the daily repair of the index, and the other schedules of Exment). Do not add another one.
 - Check it with `php artisan exment:meili-health --failed` in the php container.
+- The version is `EXMENT_DOCKER_MEILISEARCH_VERSION` in `.env` (v1.60.1). Exment works with Meilisearch 1.10 or later; the search by meaning of Exment 8.1 needs 1.13 or later.
+
+#### Upgrading from Meilisearch v1.10.3
+
+Before, Meilisearch was v1.10.3 with its data in the volume `meili-data`. Meilisearch cannot open, or upgrade in place, the data of a version older than 1.12, so v1.60.1 uses a new volume `meili-data-v1-60` and starts empty. The index is made from the data of Exment: build it again once.
+
+```bash
+$ git pull                 # if you changed .env, set EXMENT_DOCKER_MEILISEARCH_VERSION=v1.60.1 yourself
+$ make down
+$ make mysql-up
+$ make meili-setup         # builds the index again (or: php artisan exment:meili-index --fresh in the php container)
+```
+
+Until the index is built, the search finds nothing; the other pages of Exment work as before. When the search works, the old volume can be deleted: `docker volume ls` shows it (`<folder>_meili-data`), then `docker volume rm <folder>_meili-data`.
 
 ### Image versions
 
