@@ -8,20 +8,30 @@ services:
     env_file: .env
     environment:
       ACCEPT_EULA: Y
-      SA_PASSWORD: ${EXMENT_DOCKER_SQLSRV_ROOT_PASSWORD}
+      # the names SQL Server reads (SA_PASSWORD and SQLSRV_COLLATION were not read)
+      MSSQL_SA_PASSWORD: ${EXMENT_DOCKER_SQLSRV_ROOT_PASSWORD}
       MSSQL_PID: ${EXMENT_DOCKER_SQLSRV_PID-Express}
-      SQLSRV_COLLATION: Japanese_CI_AS
-      # SQLSRV_LCID: 1041
+      MSSQL_COLLATION: Japanese_CI_AS
+    # ready when it answers a query (make sqlsrv-init waits for it, instead of 30 seconds)
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
 
+  # sqlcmd of the SQL Server image itself (mcr.microsoft.com/mssql-tools is no longer updated);
+  # -C: the certificate of the container is self-signed
   sqlsrv-create-db:
-    image: mcr.microsoft.com/mssql-tools:latest
+    build: docker/sqlsrv2022
     command: >
-      /opt/mssql-tools/bin/sqlcmd -S sqlsrv -U sa -P ${EXMENT_DOCKER_SQLSRV_ROOT_PASSWORD} -Q "IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = '${EXMENT_DOCKER_SQLSRV_DATABASE}') CREATE DATABASE ${EXMENT_DOCKER_SQLSRV_DATABASE} COLLATE Japanese_CI_AS"
+      /opt/mssql-tools18/bin/sqlcmd -C -S sqlsrv -U sa -P ${EXMENT_DOCKER_SQLSRV_ROOT_PASSWORD} -Q "IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = '${EXMENT_DOCKER_SQLSRV_DATABASE}') CREATE DATABASE ${EXMENT_DOCKER_SQLSRV_DATABASE} COLLATE Japanese_CI_AS"
     networks:
       - exment-network
     env_file: .env
     depends_on:
-      - sqlsrv
+      sqlsrv:
+        condition: service_healthy
 
 networks:
   exment-network:
