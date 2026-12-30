@@ -28,5 +28,33 @@ services:
     networks:
       - exment-network
 
+  # The scheduler of Exment ("php artisan schedule:work"): notifications at a time, automatic backup...
+  # Off: EXMENT_DOCKER_SCHEDULER=0 in .env. It waits until Exment is there, and does nothing in a CI run.
+  scheduler:
+    image: ${COMPOSE_PROJECT_NAME-docker-exment}-php
+    build:
+      context: docker/php
+      args:
+        - PHP_VERSION=${EXMENT_DOCKER_PHP_VERSION}
+    user: www-data
+    working_dir: /var/www/exment
+    command: ["sh", "/usr/local/bin/exment-scheduler.sh"]
+    volumes:
+      - ./exment-boilerplate:/var/www/exment
+      - ./docker/php/volumes/php.ini:/usr/local/etc/php/php.ini
+      - ./docker/php/volumes/mysql-client.cnf:/etc/mysql/conf.d/client.cnf
+      - ./docker/php/volumes/exment-scheduler.sh:/usr/local/bin/exment-scheduler.sh:ro
+    env_file: .env
+    environment:
+      CI: ${CI-}
+    init: true
+    restart: on-failure
+    deploy:
+      replicas: ${EXMENT_DOCKER_SCHEDULER-1}
+    depends_on:
+      - php
+    networks:
+      - exment-network
+
 networks:
   exment-network:
