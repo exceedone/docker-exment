@@ -64,6 +64,15 @@ $ make mariadb-init
 $ make mariadb-up
 ```
 
+Use MariaDB 10.11.20 or later. An image pulled earlier stays on its old version until it is pulled again:
+
+```bash
+$ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml pull mariadb
+$ make mariadb-up
+```
+
+On 10.11.17 to 10.11.19, after a file of `mysqldump` / `mariadb-dump` was loaded, the memory of the server kept growing until it was stopped (seen on the official images; not on 10.11.16 and 10.11.20). Restarting the container stops the growth, until such a file is loaded again. The same was seen on 11.4.11 to 11.4.13, and not on 11.4.10 and 11.4.14.
+
 ### SQL Server
 
 ```bash
