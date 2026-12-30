@@ -74,6 +74,8 @@ $ make sqlsrv-init
 $ make sqlsrv-up
 ```
 
+The container is SQL Server 2022 with a fixed cumulative update (`docker/sqlsrv2022/Dockerfile`, CU28 now). `make sqlsrv-init` waits until SQL Server answers, then creates the database with the `sqlcmd` of the SQL Server image (collation `Japanese_CI_AS`).
+
 The SQL Server `sa` password is `EXMENT_DOCKER_SQLSRV_ROOT_PASSWORD` in `.env`. It must be a complex password, and it must match `DB_PASSWORD` in `exment-boilerplate/.env.sqlsrv`.
 
 SQL Server needs a PHP version below 8.5 (`EXMENT_DOCKER_PHP_VERSION` in `.env`): the SQL Server drivers (sqlsrv / pdo_sqlsrv 5.12) do not build on PHP 8.5 yet, so the php image of 8.5 is made without them.
