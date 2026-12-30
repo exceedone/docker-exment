@@ -78,6 +78,21 @@ The SQL Server `sa` password is `EXMENT_DOCKER_SQLSRV_ROOT_PASSWORD` in `.env`. 
 
 SQL Server needs a PHP version below 8.5 (`EXMENT_DOCKER_PHP_VERSION` in `.env`): the SQL Server drivers (sqlsrv / pdo_sqlsrv 5.12) do not build on PHP 8.5 yet, so the php image of 8.5 is made without them.
 
+### The schedules of Exment (notifications at a time, automatic backup)
+
+The container `scheduler` runs `php artisan schedule:work`: at the start of every minute it runs what is due, such as the notifications sent at a time and the automatic backup. It starts with `make mysql-up` (`mariadb-up`, `sqlsrv-up`), and waits until Exment is set up.
+
+- **If the cron of your server already runs `php artisan schedule:run`, remove that line first.** With both, a notification is sent twice, and one of the two automatic backups fails with an error in the log.
+- To keep your own cron instead, set `EXMENT_DOCKER_SCHEDULER=0` in `.env` and start the containers again. The line for the cron (`crontab -e`, as a user who may use docker; change the path):
+
+    ```
+    * * * * * cd /home/user/docker-exment && docker compose exec -T -u www-data php php artisan schedule:run >> /dev/null 2>&1
+    ```
+
+    This line also works with a version of this repository from before the container `scheduler`.
+- The scheduler does nothing in a CI run (the variable `CI` is set). When you run the tests of Exment on your own machine, set `EXMENT_DOCKER_SCHEDULER=0`.
+- What it says: `docker compose logs scheduler`.
+
 ### The mysql and mysqldump clients in the PHP container
 
 Exment runs `mysqldump` and `mysql` for `exment:backup` and `exment:restore`. In the PHP image they are the MariaDB 11.8 client (`default-mysql-client` on Debian trixie). Since MariaDB 11.4 this client verifies the server certificate by default. The MySQL 8.x container has a self-signed certificate and a MariaDB 10.x container offers no TLS, so without a setting the client cannot connect to them and the backup files come out empty.
@@ -117,7 +132,7 @@ The file server of Exment can show Word, Excel and PowerPoint files as PDF. The 
 
 ### Full-text search with Meilisearch (optional)
 
-Exment can search with [Meilisearch](https://www.meilisearch.com/). `docker-compose.meilisearch.yml` adds Meilisearch, the queue worker that keeps its index up to date, and the scheduler.
+Exment can search with [Meilisearch](https://www.meilisearch.com/). `docker-compose.meilisearch.yml` adds Meilisearch and the queue worker that keeps its index up to date. The container `scheduler` repairs the index once a day.
 
 1. Put a master key in `.env` (16 characters or more; keep it secret):
 
@@ -142,7 +157,7 @@ Exment can search with [Meilisearch](https://www.meilisearch.com/). `docker-comp
     It sets the queue to `database` in `exment-boilerplate/.env`, makes the tables, saves the host and the key in the system settings, builds the index, turns the search on and restarts the worker. The command comes with Exment 7.2.2 or later.
 
 - Meilisearch opens no port to the outside. Only php, the worker and the scheduler reach it, on an inner network without the Internet. Its data is in the volume `meili-data`.
-- The scheduler runs `php artisan schedule:run` every minute (the daily repair of the index, and the other schedules of Exment). Do not add another one.
+- The daily repair of the index is one of the schedules of Exment (see above): keep `EXMENT_DOCKER_SCHEDULER=1`, or your own cron.
 - Check it with `php artisan exment:meili-health --failed` in the php container.
 
 ### Image versions
